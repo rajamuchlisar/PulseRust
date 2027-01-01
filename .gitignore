@@ -10,3 +10,18 @@ exports/
 *.evtx
 *.pfx
 .env
+
+# Prompts, agent instructions & system design / specification documents
+PROMPT.md
+AGENTS.md
+**/AGENTS.md
+docs/
+requirements/
+evidence/
+FILE_INDEX.md
+CHANGELOG.md
+VALIDATION_RESULTS.txt
+scripts/validate_spec.py
+scripts/validate_spec.mjs
+scripts/build_windows_local.ps1
+tests/windows/MANUAL_MATRIX_CHECKLIST.md
