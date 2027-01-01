@@ -23,5 +23,4 @@ CHANGELOG.md
 VALIDATION_RESULTS.txt
 scripts/validate_spec.py
 scripts/validate_spec.mjs
-scripts/build_windows_local.ps1
 tests/windows/MANUAL_MATRIX_CHECKLIST.md

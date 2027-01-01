@@ -45,11 +45,14 @@ The compiled portable binary is located at `src-tauri/target/release/PulseRust.e
 
 ### Local GNU Toolchain Build (Optional)
 
-On Windows hosts using `stable-x86_64-pc-windows-gnu` without MSVC Build Tools, build against the built-in Windows `winsqlite3.dll` via the `system-winsqlite3` Cargo feature:
+On Windows hosts using `stable-x86_64-pc-windows-gnu` without MSVC Build Tools, use the included preflight build script (which enforces genuine GNU Binutils `dlltool.exe` from `rustc` sysroot, strips incompatible `llvm-dlltool` from `PATH` to prevent multi-crate `raw-dylib` IAT corruption / `0xc0000005` crashes in build scripts, and links against Windows `winsqlite3.dll`):
 
 ```powershell
-cargo test --manifest-path src-tauri/Cargo.toml --no-default-features --features system-winsqlite3
-cargo build --manifest-path src-tauri/Cargo.toml --release --no-default-features --features system-winsqlite3,custom-protocol --bin PulseRust
+# Debug build + all frontend and Rust tests
+powershell -ExecutionPolicy Bypass -File scripts/build_windows_local.ps1
+
+# Optimized portable release build
+powershell -ExecutionPolicy Bypass -File scripts/build_windows_local.ps1 -Release
 ```
 
 ## Security & Privacy
