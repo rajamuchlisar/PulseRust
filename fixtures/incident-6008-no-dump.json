@@ -1,0 +1,33 @@
+{
+  "synthetic": true,
+  "device_id": "test-device",
+  "events": [
+    {
+      "channel": "System",
+      "provider": "EventLog",
+      "event_id": 6008,
+      "logged_ms": 1798761600000,
+      "message": "Synthetic unclean shutdown indication"
+    },
+    {
+      "channel": "System",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "event_id": 41,
+      "logged_ms": 1798761601000,
+      "message": "Synthetic unclean restart indication"
+    }
+  ],
+  "dump_inventory": [
+    {
+      "kind": "Minidump",
+      "status": "not_found"
+    }
+  ],
+  "sensor_coverage": "not_recorded",
+  "expected": {
+    "incident": "unexpected_shutdown_indication",
+    "bsod": "unknown",
+    "root_cause": "unknown",
+    "no_sensor_history": true
+  }
+}

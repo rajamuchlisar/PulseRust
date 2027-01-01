@@ -1,0 +1,73 @@
+[package]
+name = "pulserust"
+version = "2.0.0"
+description = "PulseRust — Portable, on-demand Windows observability and incident diagnostics"
+authors = ["PulseRust Engineering"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.92"
+
+[lib]
+name = "pulserust_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "PulseRust"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[features]
+default = ["bundled-sqlite", "custom-protocol"]
+bundled-sqlite = ["rusqlite/bundled"]
+system-winsqlite3 = ["rusqlite/modern_sqlite"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[dependencies]
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-single-instance = "2.5.5"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rusqlite = { version = "0.32.1", default-features = false, features = ["backup"] }
+sha2 = "0.11.3"
+hex = "0.4.3"
+uuid = { version = "1.30.1", features = ["v4", "serde"] }
+chrono = { version = "0.4.46", features = ["serde"] }
+tokio = { version = "1.55.1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+thiserror = "2.0"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs", "time"] }
+rfd = "0.18.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_EventLog",
+    "Win32_System_JobObjects",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_Graphics_Gdi",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3.20"
+
+[profile.dev.build-override]
+opt-level = 2
+debug = 0
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

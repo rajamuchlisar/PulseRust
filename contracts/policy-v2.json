@@ -1,0 +1,55 @@
+{
+  "version": "2.0",
+  "duration_s": {
+    "default": 1800,
+    "min": 60,
+    "max": 86400
+  },
+  "sampling_s": {
+    "allowed": [
+      1,
+      5,
+      10,
+      30
+    ],
+    "default": 1,
+    "essential": 1,
+    "routine": 5,
+    "nonessential": 30
+  },
+  "scan": {
+    "default_lookback_h": 24,
+    "max_lookback_h": 720,
+    "default_timeout_s": 60,
+    "max_timeout_s": 120,
+    "max_records": 100000
+  },
+  "discovery_timeout_s": 30,
+  "offline_query_timeout_s": 10,
+  "ordinary_job_timeout_s": 120,
+  "offload_timeout_s": 1800,
+  "finalize_timeout_s": 5,
+  "storage": {
+    "total_mib": 2048,
+    "routine_mib": 768,
+    "archive_mib": 1024,
+    "support_mib": 256,
+    "per_dataset_mib": 256,
+    "per_archive_mib": 256,
+    "emergency_reserve_mib": 32,
+    "free_floor_mib": 1024,
+    "log_mib": 32,
+    "catalog_records_max": 4096,
+    "routine_ttl_days": 7,
+    "temp_ttl_h": 24,
+    "pressure_percent": 80,
+    "critical_percent": 95,
+    "offload_buffer_mib": 4
+  },
+  "auto_close_default": false,
+  "max_acquisition_jobs": 1,
+  "live_persistence": false,
+  "startup_collection": false,
+  "closed_background": false,
+  "auto_resume": false
+}

@@ -1,0 +1,29 @@
+PRAGMA foreign_keys=ON;
+PRAGMA auto_vacuum=INCREMENTAL;
+CREATE TABLE dataset_meta(id TEXT PRIMARY KEY NOT NULL, device_id TEXT NOT NULL, mode TEXT NOT NULL CHECK(mode IN('record','historical','import')), created_ms INTEGER NOT NULL, app_version TEXT NOT NULL, schema_version INTEGER NOT NULL CHECK(schema_version=2), rule_version TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('active','complete','partial','interrupted','failed','imported')));
+CREATE TABLE boots(id TEXT PRIMARY KEY NOT NULL, boot_ms INTEGER, confidence TEXT NOT NULL, identity_source TEXT NOT NULL);
+CREATE TABLE sessions(id TEXT PRIMARY KEY NOT NULL, dataset_id TEXT NOT NULL REFERENCES dataset_meta(id), boot_id TEXT REFERENCES boots(id), started_ms INTEGER NOT NULL, duration_s INTEGER NOT NULL CHECK(duration_s BETWEEN 60 AND 86400), ended_ms INTEGER, stop_reason TEXT, clean INTEGER CHECK(clean IN(0,1)), CHECK(ended_ms IS NULL OR ended_ms>=started_ms));
+CREATE TABLE components(id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL, provider TEXT NOT NULL, provider_version TEXT NOT NULL, attributes_json TEXT NOT NULL);
+CREATE TABLE sensors(id TEXT PRIMARY KEY NOT NULL, component_id TEXT NOT NULL REFERENCES components(id), metric TEXT NOT NULL, unit TEXT NOT NULL, quality_capability TEXT NOT NULL);
+CREATE TABLE readings(id INTEGER PRIMARY KEY, session_id TEXT NOT NULL REFERENCES sessions(id), sensor_id TEXT NOT NULL REFERENCES sensors(id), seq INTEGER NOT NULL CHECK(seq>=0), utc_ms INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL CHECK(elapsed_ms>=0), ingested_ms INTEGER NOT NULL, offset_min INTEGER CHECK(offset_min BETWEEN -840 AND 840), interval_ms INTEGER NOT NULL CHECK(interval_ms>0), clock_confidence TEXT NOT NULL, quality TEXT NOT NULL CHECK(quality IN('valid','unsupported','unavailable','denied','stale','error')), value REAL, CHECK(quality<>'valid' OR value IS NOT NULL), UNIQUE(session_id,sensor_id,seq));
+CREATE TABLE aggregates(session_id TEXT NOT NULL REFERENCES sessions(id),sensor_id TEXT NOT NULL REFERENCES sensors(id),bucket_ms INTEGER NOT NULL,width_ms INTEGER NOT NULL CHECK(width_ms>0),n INTEGER NOT NULL CHECK(n>=0),expected_n INTEGER CHECK(expected_n IS NULL OR expected_n>=n),min_value REAL,max_value REAL,sum_value REAL,PRIMARY KEY(session_id,sensor_id,bucket_ms,width_ms),CHECK(min_value IS NULL OR max_value IS NULL OR min_value<=max_value));
+CREATE TABLE windows_events(id TEXT PRIMARY KEY NOT NULL,boot_id TEXT REFERENCES boots(id),channel TEXT NOT NULL,generation TEXT NOT NULL,record_id INTEGER CHECK(record_id>=0),occurrence_token TEXT NOT NULL,provider TEXT NOT NULL,provider_guid TEXT,event_id INTEGER NOT NULL CHECK(event_id>=0),version INTEGER,level INTEGER,severity TEXT NOT NULL,occurred_ms INTEGER,logged_ms INTEGER,acquired_ms INTEGER NOT NULL,offset_min INTEGER CHECK(offset_min BETWEEN -840 AND 840),clock_confidence TEXT NOT NULL,raw_xml TEXT,raw_sha256 TEXT CHECK(raw_sha256 IS NULL OR length(raw_sha256)=64),message TEXT,message_status TEXT NOT NULL,UNIQUE(channel,generation,occurrence_token));
+CREATE UNIQUE INDEX event_identity ON windows_events(channel,generation,record_id) WHERE record_id IS NOT NULL;
+CREATE TABLE bookmarks(channel TEXT NOT NULL,generation TEXT NOT NULL,bookmark_xml TEXT NOT NULL,last_event TEXT REFERENCES windows_events(id),updated_ms INTEGER NOT NULL,PRIMARY KEY(channel,generation));
+CREATE TABLE gaps(id TEXT PRIMARY KEY NOT NULL,source TEXT NOT NULL,from_ms INTEGER NOT NULL,to_ms INTEGER,reason TEXT NOT NULL,lost_count INTEGER CHECK(lost_count>=0),confidence TEXT NOT NULL,CHECK(to_ms IS NULL OR to_ms>=from_ms));
+CREATE TABLE heartbeat(session_id TEXT NOT NULL REFERENCES sessions(id),seq INTEGER NOT NULL CHECK(seq>=0),utc_ms INTEGER NOT NULL,last_commit_ms INTEGER,health_json TEXT NOT NULL,PRIMARY KEY(session_id,seq));
+CREATE TABLE incidents(id TEXT PRIMARY KEY NOT NULL,boot_id TEXT REFERENCES boots(id),rule_version TEXT NOT NULL,signature TEXT NOT NULL,severity TEXT NOT NULL CHECK(severity IN('info','warning','error','critical')),occurred_ms INTEGER,status TEXT NOT NULL CHECK(status IN('open','investigating','resolved','archived')),revision INTEGER NOT NULL CHECK(revision>=1),facts_json TEXT NOT NULL,hypotheses_json TEXT NOT NULL,gaps_json TEXT NOT NULL,UNIQUE(rule_version,signature,revision));
+CREATE TABLE incident_links(incident_id TEXT NOT NULL REFERENCES incidents(id),event_id TEXT NOT NULL REFERENCES windows_events(id),reason TEXT NOT NULL,PRIMARY KEY(incident_id,event_id));
+CREATE TABLE incident_notes(incident_id TEXT NOT NULL REFERENCES incidents(id),revision INTEGER NOT NULL CHECK(revision>0),utc_ms INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(incident_id,revision));
+CREATE TABLE dump_inventory(id TEXT PRIMARY KEY NOT NULL,incident_id TEXT REFERENCES incidents(id),kind TEXT NOT NULL,path_redactable TEXT,observed_ms INTEGER NOT NULL,modified_ms INTEGER,size_bytes INTEGER CHECK(size_bytes>=0),status TEXT NOT NULL CHECK(status IN('found','not_found','denied','unknown','unmatched')),sha256 TEXT CHECK(sha256 IS NULL OR length(sha256)=64));
+CREATE TABLE process_events(id TEXT PRIMARY KEY NOT NULL,pid INTEGER NOT NULL CHECK(pid>=0),process_start_ms INTEGER,occurred_ms INTEGER NOT NULL,kind TEXT NOT NULL,payload_json TEXT NOT NULL);
+CREATE TABLE alerts(id TEXT PRIMARY KEY NOT NULL,stamp_ms INTEGER NOT NULL,severity TEXT NOT NULL,rule_version TEXT NOT NULL,details_json TEXT NOT NULL);
+CREATE INDEX reading_range ON readings(sensor_id,utc_ms,id);
+CREATE INDEX event_range ON windows_events(channel,logged_ms,id);
+
+CREATE TRIGGER reading_deadline BEFORE INSERT ON readings
+WHEN NEW.elapsed_ms >= (SELECT duration_s*1000 FROM sessions WHERE id=NEW.session_id)
+BEGIN SELECT RAISE(ABORT,'reading outside session deadline'); END;
+CREATE TRIGGER sensor_record_only BEFORE INSERT ON sessions
+WHEN (SELECT mode FROM dataset_meta WHERE id=NEW.dataset_id)='historical'
+BEGIN SELECT RAISE(ABORT,'historical datasets cannot contain recorded sessions'); END;

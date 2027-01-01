@@ -1,0 +1,1934 @@
+{
+  "version": 2,
+  "request_envelope": {
+    "type": "object",
+    "properties": {
+      "version": {
+        "enum": [
+          2
+        ]
+      },
+      "request_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "method": {
+        "enum": [
+          "status_get",
+          "session_start",
+          "historical_start",
+          "discovery_start",
+          "job_stop",
+          "datasets_list",
+          "dataset_query",
+          "evidence_get",
+          "incident_note",
+          "incident_status",
+          "settings_get",
+          "settings_update",
+          "settings_reset",
+          "storage_get",
+          "storage_refresh",
+          "maintenance_start",
+          "path_select",
+          "confirmation_issue",
+          "export_start",
+          "import_start",
+          "offload_start",
+          "promote_start",
+          "delete_confirmed",
+          "backup_start",
+          "restore_start",
+          "recovery_start",
+          "analysis_start",
+          "job_get",
+          "diagnostics_log_export"
+        ]
+      },
+      "params": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "version",
+      "request_id",
+      "method",
+      "params"
+    ],
+    "additionalProperties": false
+  },
+  "result_envelope": {
+    "discriminator": "ok",
+    "success_fields": [
+      "request_id",
+      "ok",
+      "result"
+    ],
+    "failure_fields": [
+      "request_id",
+      "ok",
+      "error"
+    ],
+    "error_codes": [
+      "INVALID",
+      "UNAUTHORIZED",
+      "BUSY",
+      "LIMIT",
+      "TIMEOUT",
+      "CANCELLED",
+      "UNSUPPORTED",
+      "DENIED",
+      "DISK_FULL",
+      "CORRUPT",
+      "NOT_FOUND",
+      "CONFLICT",
+      "INTERNAL"
+    ]
+  },
+  "methods": {
+    "status_get": {
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "live",
+                  "record",
+                  "historical",
+                  "discovery",
+                  "local"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "starting",
+              "active",
+              "stopping",
+              "finalizing",
+              "complete",
+              "partial",
+              "failed"
+            ]
+          },
+          "remaining_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400000
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "last_commit_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gaps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "remaining_ms",
+          "stop_reason",
+          "source_calls",
+          "bytes",
+          "last_commit_ms",
+          "gaps"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local state only, no source"
+    },
+    "session_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "live",
+              "record"
+            ]
+          },
+          "duration_s": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "interval_s": {
+            "enum": [
+              1,
+              5,
+              10,
+              30
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "cpu",
+                "gpu",
+                "memory",
+                "storage",
+                "battery",
+                "thermal",
+                "network",
+                "process",
+                "system_events",
+                "application_events",
+                "etw"
+              ]
+            },
+            "maxItems": 12
+          },
+          "auto_close": {
+            "type": "boolean"
+          },
+          "max_mib": {
+            "type": "integer",
+            "minimum": 16,
+            "maximum": 256
+          }
+        },
+        "required": [
+          "mode",
+          "duration_s",
+          "interval_s",
+          "sources",
+          "auto_close",
+          "max_mib"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "explicit main window; idle, unique nonempty sources; admission"
+    },
+    "historical_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "from_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "to_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "timeout_s": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          },
+          "max_records": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "System",
+                "Application",
+                "Diagnostics"
+              ]
+            },
+            "maxItems": 3
+          },
+          "include_dump_inventory": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from_ms",
+          "to_ms",
+          "timeout_s",
+          "max_records",
+          "channels",
+          "include_dump_inventory"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "explicit; idle; from<to <=30d; allowlist actual channels"
+    },
+    "discovery_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "cpu",
+                "gpu",
+                "memory",
+                "storage",
+                "battery",
+                "thermal",
+                "network",
+                "process"
+              ]
+            },
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "explicit; idle; max30s"
+    },
+    "job_stop": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "owner; idempotent; same job"
+    },
+    "datasets_list": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        },
+        "required": [
+          "cursor",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "mode": {
+                  "enum": [
+                    "record",
+                    "historical",
+                    "import"
+                  ]
+                },
+                "created_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                }
+              },
+              "required": [
+                "id",
+                "mode",
+                "created_ms",
+                "state",
+                "bytes"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 1000
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "own catalog only"
+    },
+    "dataset_query": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "kind": {
+            "enum": [
+              "reading",
+              "event",
+              "incident",
+              "gap",
+              "dump",
+              "process",
+              "alert",
+              "aggregate"
+            ]
+          },
+          "from_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "to_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "search": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sort": {
+            "enum": [
+              "time_asc",
+              "time_desc"
+            ]
+          }
+        },
+        "required": [
+          "dataset_id",
+          "kind",
+          "from_ms",
+          "to_ms",
+          "cursor",
+          "limit",
+          "search",
+          "sort"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "kind": {
+                  "enum": [
+                    "reading",
+                    "event",
+                    "incident",
+                    "gap",
+                    "dump",
+                    "process",
+                    "alert",
+                    "aggregate"
+                  ]
+                },
+                "utc_ms": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "quality": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192
+                },
+                "detail_ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "utc_ms",
+                "quality",
+                "summary",
+                "detail_ref"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "dataset_id",
+          "next_cursor",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "saved dataset only; time range, cursor scope, parameterized"
+    },
+    "evidence_get": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "detail_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "dataset_id",
+          "detail_ref"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1048576
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redacted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "sha256",
+          "redacted"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "own dataset; raw explicit consent token required via export not here"
+    },
+    "incident_note": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "incident_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "dataset_id",
+          "incident_id",
+          "body",
+          "expected_revision"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local idle; permission/revision"
+    },
+    "incident_status": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "incident_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "status": {
+            "enum": [
+              "open",
+              "investigating",
+              "resolved",
+              "archived"
+            ]
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "dataset_id",
+          "incident_id",
+          "status",
+          "expected_revision"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local idle"
+    },
+    "settings_get": {
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "duration_s": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "interval_s": {
+            "enum": [
+              1,
+              5,
+              10,
+              30
+            ]
+          },
+          "auto_close": {
+            "type": "boolean"
+          },
+          "theme": {
+            "enum": [
+              "system",
+              "dark",
+              "light"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "id",
+              "en"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "duration_s",
+          "interval_s",
+          "auto_close",
+          "theme",
+          "locale",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local only"
+    },
+    "settings_update": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "duration_s": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "interval_s": {
+            "enum": [
+              1,
+              5,
+              10,
+              30
+            ]
+          },
+          "auto_close": {
+            "type": "boolean"
+          },
+          "theme": {
+            "enum": [
+              "system",
+              "dark",
+              "light"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "id",
+              "en"
+            ]
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "duration_s",
+          "interval_s",
+          "auto_close",
+          "theme",
+          "locale",
+          "expected_revision"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "no active lease changes; compare revision"
+    },
+    "settings_reset": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "expected_revision"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local; no delete data"
+    },
+    "storage_get": {
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "routine_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "archive_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "support_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "free_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "measured_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "routine_bytes",
+          "archive_bytes",
+          "support_bytes",
+          "free_bytes",
+          "measured_ms"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "cached only"
+    },
+    "storage_refresh": {
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "explicit local job"
+    },
+    "maintenance_start": {
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "explicit local job; no OS acquisition"
+    },
+    "path_select": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "enum": [
+              "export",
+              "import",
+              "offload",
+              "backup",
+              "restore",
+              "data_root"
+            ]
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "expires_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "display_path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "token",
+          "expires_ms",
+          "display_path"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "native picker, scoped token, no arbitrary path"
+    },
+    "confirmation_issue": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "delete_dataset",
+              "delete_archive",
+              "raw_export",
+              "promote",
+              "restore"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "action",
+          "target_id"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "expires_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          }
+        },
+        "required": [
+          "token",
+          "expires_ms",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "trusted native confirmation UI; token single-use TTL 60s"
+    },
+    "export_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json",
+              "jsonl",
+              "md",
+              "zip",
+              "txt",
+              "xlsx",
+              "pdf",
+              "sqlite",
+              "parquet"
+            ]
+          },
+          "destination_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "raw": {
+            "type": "boolean"
+          },
+          "consent_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "to_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "dataset_id",
+          "format",
+          "destination_token",
+          "raw",
+          "consent_token",
+          "from_ms",
+          "to_ms"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local data only, raw requires specific consent; P1 formats only if implemented"
+    },
+    "import_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "source_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "source_token"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "bounded safe parser, isolated data"
+    },
+    "offload_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "archive_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destination_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "dataset_id",
+          "archive_id",
+          "destination_token"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "direct external volume; no internal stage; verify before delete"
+    },
+    "promote_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "incident_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "confirmation_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "dataset_id",
+          "incident_id",
+          "confirmation_token"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local bounded evidence job; no source acquisition"
+    },
+    "delete_confirmed": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "kind": {
+            "enum": [
+              "dataset",
+              "archive"
+            ]
+          },
+          "confirmation_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "target_id",
+          "kind",
+          "confirmation_token"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "idle; no protected deletion without explicit confirm; never OS paths"
+    },
+    "backup_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "path_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "confirmation_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path_token",
+          "confirmation_token"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "manual idle bounded job; restore requires confirmation and backup"
+    },
+    "restore_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "path_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "confirmation_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path_token",
+          "confirmation_token"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "manual idle bounded job; restore requires confirmation and backup"
+    },
+    "recovery_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "dataset_id"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "explicit local DB reconcile only; no new source read"
+    },
+    "analysis_start": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "rule_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "dataset_id",
+          "rule_version"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "offline analysis only; no Windows collector"
+    },
+    "job_get": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "live",
+                  "record",
+                  "historical",
+                  "discovery",
+                  "local"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "starting",
+              "active",
+              "stopping",
+              "finalizing",
+              "complete",
+              "partial",
+              "failed"
+            ]
+          },
+          "remaining_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400000
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_calls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "last_commit_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gaps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "remaining_ms",
+          "stop_reason",
+          "source_calls",
+          "bytes",
+          "last_commit_ms",
+          "gaps"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "current or stored summary; no source"
+    },
+    "diagnostics_log_export": {
+      "params": {
+        "type": "object",
+        "properties": {
+          "destination_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "destination_token"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accepted",
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "guard": "local redacted log only"
+    }
+  }
+}
